@@ -1,114 +1,137 @@
-# Challenge Arena · Pregunta Rápida (2 botones)
+# Challenge Arena · Botones para la fiesta familiar
 
-Juego de preguntas con dos botones físicos: el presentador lee la pregunta, abre
-los botones y **el primero que pulsa responde**. Si acierta gana puntos; si falla,
-el otro equipo puede pulsar para responder (rebote).
+Hasta **4 botones físicos** (entradas A1–A4 de la placa **KinCony S3**) y una
+página web que se proyecta. En el menú se eligen los juegos que se van a jugar:
+
+| Reto | Juego | Cómo se gana |
+|---|---|---|
+| 11 | **Pregunta Rápida** | El primero que pulsa responde; si acierta suma puntos, si falla rebota a los demás |
+| 02 | **10 segundos exactos** | Pulsar para arrancar y otra vez para detener lo más cerca de 10.000 s |
+| 03 | **Memoria de tiempo** | Igual, pero el contador se oculta a los 3 s |
+| 04 | **Tiempo aleatorio** | Cada ronda tiene un objetivo distinto (3.000 a 15.000 s) |
+| 05 | **Reflejos** | Pulsar cuando la pantalla se pone verde; anticiparse anula el intento |
+
+Hay un **marcador general** entre juegos. En Pregunta Rápida cada acierto suma
+3 puntos (configurable); en los retos de tiempo y en Reflejos el 1.º, 2.º y 3.º
+de cada ronda reciben 3, 2 y 1 puntos, como propone la guía. Al final aparece el podio.
 
 ```
 challenge_arena/
-├── buzzer_esp32s3/buzzer_esp32s3.ino   firmware del ESP32-S3 (los 2 botones)
-└── web/pregunta_rapida.html            pantalla del juego (se proyecta)
+├── buzzer_esp32s3/buzzer_esp32s3.ino   firmware (botones, Ethernet, servidor web)
+├── buzzer_esp32s3/page_gz.h            la página comprimida dentro del firmware (generado)
+├── web/challenge_arena.html            la aplicación del juego
+└── tools/embed_page.py                 genera page_gz.h a partir de la página
 ```
 
-El **ESP32 decide quién pulsó primero** con interrupciones y `micros()`. Así el
-retraso del USB o de la computadora no influye: el resultado es justo aunque
-los dos equipos pulsen con milisegundos de diferencia. La pantalla incluso
-muestra por cuánto ganó («Ganó por 4.2 ms»).
+**La placa mide todos los tiempos.** Decide quién pulsó primero y mide los
+cronómetros y las reacciones con su propio reloj. El retraso de la red, de la
+computadora o del proyector no cambia los resultados.
 
-## Materiales
-
-| Cantidad | Pieza |
-|---|---|
-| 1 | ESP32-S3 (DevKitC-1 o similar) y cable USB de datos |
-| 2 | Pulsadores grandes (tipo arcade o de hongo), normalmente abiertos |
-| 2 | LEDs (rojo y azul) + 2 resistencias de 220 Ω |
-| 1 | Zumbador **pasivo** (opcional) |
-| — | Cable para llevar cada botón a su equipo (1–3 m) |
-
-## Conexión
+## Conexión de los botones
 
 ```
-            ESP32-S3
-          ┌──────────┐
- Botón 1 ─┤ GPIO 4   │      Cada botón: un terminal al GPIO y el otro a GND.
- Botón 2 ─┤ GPIO 5   │      (Se usa la resistencia pull-up interna.)
-          │          │
-  LED 1  ─┤ GPIO 6   ├─ 220 Ω ─ LED rojo ─ GND
-  LED 2  ─┤ GPIO 7   ├─ 220 Ω ─ LED azul ─ GND
- Zumbador─┤ GPIO 15  │      (+ del zumbador al GPIO, – a GND)
-          │      GND ├─ común para botones, LEDs y zumbador
-          └──────────┘
+ Bornera superior de la KinCony S3:   3V3  W2  W1  GND  A4  A3  A2  A1
+                                       │                 │   │   │   │
+                                       ├── Botón 4 ──────┘   │   │   │
+                                       ├── Botón 3 ──────────┘   │   │
+                                       ├── Botón 2 ──────────────┘   │
+                                       └── Botón 1 ──────────────────┘
 ```
 
-* Si los cables de los botones miden más de 1 m, pon una resistencia de **10 kΩ
-  entre cada GPIO de botón y 3V3** y, si hay ruido, un capacitor de 100 nF entre
-  el GPIO y GND.
-* Si tus botones arcade traen LED interno de 12 V, no lo conectes directo al
-  ESP32: usa los LEDs aparte o un transistor.
-* Los pines se cambian al inicio del `.ino` (`BTN_PIN`, `LED_PIN`, `BUZZER_PIN`).
-  Evita GPIO 0, 3, 45, 46 (arranque) y 19/20 (USB).
+* Cada botón (normalmente abierto) va **entre 3V3 y su entrada A**. Un terminal
+  de cada botón se une al borne 3V3 y el otro va a A1, A2, A3 o A4.
+* Pon los **puentes (jumpers) de A1–A4 en modo voltaje** (0‑5 V), no en 4‑20 mA.
+* Las entradas se leen con el ADC cada 0,5 ms (resolución de medio milisegundo)
+  y se **calibran al encender**: no pulses ningún botón en los primeros 2 segundos.
+* Para comprobarlas, escribe `RAW` en el Monitor Serie: verás `lectura/reposo`
+  de cada entrada. Al pulsar, la lectura debe subir más de 600. Si no sube lo
+  suficiente, baja `PRESS_DELTA` en el `.ino`.
+
+**Opcional, en el conector P1 (GPIO libres):** LEDs de los jugadores 1–4 en
+GPIO10, 11, 12 y 13 (cada uno con una resistencia de 220 Ω a GND) y un zumbador
+pasivo en GPIO14. Si no los usas, no pasa nada.
 
 ## Cargar el firmware (Arduino IDE)
 
-1. Instala el soporte para ESP32 (Gestor de tarjetas → «esp32» de Espressif).
-2. Abre `buzzer_esp32s3/buzzer_esp32s3.ino`.
-3. Placa: **ESP32S3 Dev Module**.
-   * Si conectas por el puerto USB **nativo** (el que dice «USB»): activa
-     *Herramientas → USB CDC On Boot → Enabled*.
-   * Si usas el puerto «UART/COM», déjalo como está.
-4. Sube el programa. Al encender, los LEDs parpadean dos veces.
+1. Gestor de tarjetas: instala **esp32 de Espressif, versión 3.x**.
+2. Gestor de bibliotecas: instala **Async TCP** y **ESP Async WebServer**
+   (ambas de *ESP32Async*).
+3. Abre `buzzer_esp32s3/buzzer_esp32s3.ino` y elige:
+   * Placa: **ESP32S3 Dev Module**
+   * **USB CDC On Boot: Enabled** (obligatorio: el puerto serie normal, GPIO43/44,
+     lo usa el chip de red W5500)
+   * Flash Size según tu módulo (4 MB o más); el esquema de particiones por defecto sirve.
+4. Conecta la placa por USB‑C y sube el programa. Si no entra en modo de carga,
+   mantén **Download**, pulsa **Reset** y suelta Download.
+5. Conecta el cable de red al router. En el Monitor Serie (115200) aparecerá:
+   `INFO red lista: abre http://192.168.x.x/  o  http://arena.local/`
 
-**Prueba sin computadora:** si a los 5 s nadie se conecta, la placa entra en
-*modo prueba*: pulsa un botón, se enciende su LED 3 s y se vuelve a abrir. En el
-Monitor Serie (115200) verás `WIN 1`, `WIN 2`, etc.
+> Si cambias `web/challenge_arena.html`, ejecuta `python3 tools/embed_page.py`
+> antes de volver a compilar, para actualizar la página que lleva la placa.
+
+La red usa DHCP. Para una IP fija, pon `USE_STATIC_IP 1` y ajusta las
+direcciones al inicio del `.ino`.
 
 ## Jugar
 
-1. Abre `web/pregunta_rapida.html` en **Google Chrome o Microsoft Edge**
-   (la conexión USB desde el navegador solo funciona en ellos). Puedes abrir el
-   archivo con doble clic; no hace falta internet.
-2. Pulsa **🔌 Conectar botones** y elige el puerto del ESP32.
-3. (Opcional) **📽️ Ventana proyector** abre una segunda ventana sin controles y
-   sin respuestas: arrástrala al proyector (pantalla extendida) y ponla en
-   pantalla completa. En tu pantalla verás la respuesta como ayuda.
-4. Escribe los nombres de los equipos haciendo clic sobre ellos.
-5. **📝 Preguntas**: pega tus preguntas, una por línea:
-   `¿Pregunta? | Respuesta | puntos` (los puntos son opcionales).
+1. En una computadora conectada a la **misma red**, abre **http://arena.local/**
+   (o la IP que mostró el Monitor Serie). La página **se conecta sola** a los
+   botones; arriba a la derecha dice «Botones conectados · red». Funciona en
+   cualquier navegador, también en tablet o celular.
+2. Conecta la computadora al proyector. Con **📽️ Proyector** se abre una segunda
+   ventana sin controles ni respuestas: arrástrala al proyector y ponla en
+   pantalla completa (⛶). Tú ves la respuesta en tu pantalla.
+3. En el **Menú**: elige cuántos jugadores hay (2, 3 o 4), escribe los nombres y
+   **toca los juegos que quieres jugar**. Después pulsa **Empezar**.
+4. Pasa al siguiente juego con **Siguiente juego ▸** (tecla G) o con las pestañas.
 
-| Tecla | Acción |
-|---|---|
-| **Espacio** | Abrir botones (cuando terminas de leer la pregunta) |
-| **C** | Respuesta correcta → suma puntos |
-| **X** | Respuesta incorrecta → rebote al otro equipo (o se revela) |
-| **R** | Mostrar la respuesta |
-| **N** / → | Siguiente pregunta (en la última muestra al ganador) |
-| **B** / ← | Pregunta anterior |
-| **Z** | Deshacer los últimos puntos |
-| **F** | Pantalla final con el ganador |
-| **A** / **L** | Simulan el botón 1 y el 2 (solo sin la placa conectada) |
+También puedes abrir `web/challenge_arena.html` desde tu computadora y usar
+**🔌 Conectar**, ya sea por red (escribe la IP) o por cable USB (solo Chrome o Edge).
+**Sin placa** se juega con las teclas **1, 2, 3 y 4**.
 
-### Reglas que puedes ajustar (⚙️ Ajustes)
+### Teclas del presentador
 
-* Puntos por acierto (10) y puntos que se restan por fallo (0).
-* Segundos para responder después de pulsar (10) y para pulsar (sin límite).
-* **Rebote**: si un equipo falla, el otro puede pulsar para responder.
-* **Castigar la anticipación**: quien pulsa antes de que abras los botones
-  queda fuera de esa pregunta.
-* Barajar preguntas y activar o desactivar los sonidos.
+| Tecla | Pregunta Rápida | Retos de tiempo | Reflejos |
+|---|---|---|---|
+| **Espacio** | Abrir botones | Preparar ronda | Empezar / siguiente intento |
+| **C** / **X** | Correcto / Incorrecto | | |
+| **R** | Mostrar respuesta | | |
+| **N** / **B** | Siguiente / anterior pregunta | | |
+| **Esc** | | Cancelar ronda | Cancelar intento |
+| **Z** | Deshacer el último reparto de puntos | ← | ← |
+| **G** | Siguiente juego (en el último: podio) | ← | ← |
+| **M** | Volver al menú | ← | ← |
 
-El marcador, los nombres, las preguntas y los ajustes se guardan en el navegador.
+### Cómo se juega cada reto
 
-## Protocolo serie (115200 baudios, una línea por mensaje)
+* **Pregunta Rápida:** lee la pregunta y pulsa Espacio. El primero en pulsar
+  responde con su tiempo para contestar. Quien pulsa antes de abrir queda fuera
+  de esa pregunta (se puede desactivar). Las preguntas se editan en 📝.
+* **10 segundos / Memoria / Aleatorio:** pulsa Espacio y los LEDs parpadean.
+  Cada jugador pulsa **una vez para arrancar** su cronómetro (el LED queda fijo)
+  y **otra vez para detenerlo**. Se muestra el error en ms y el premio de la guía:
+  0 ms gran premio, 1–10 premio mayor, 11–50 secundario, 51–100 consolación.
+* **Reflejos:** pulsa Espacio y la pantalla se pone **roja**. Tras 2 a 6 s se
+  pone **verde** y se encienden los LEDs: pulsa lo más rápido posible. Si alguien
+  pulsa en rojo, su intento es nulo. Gana el mejor tiempo válido de 3 intentos.
+  Los LEDs se encienden en el instante exacto que se mide; la pantalla puede
+  ponerse verde unos milisegundos después (igual para todos).
+
+En ⚙️ **Ajustes** se cambian los puntos, los tiempos, el objetivo, los segundos
+de «Memoria», los intentos y la espera de Reflejos. Todo (marcador, nombres,
+preguntas, récords) se guarda en el navegador.
+
+## Protocolo (WebSocket `ws://<IP>/ws` o USB serie 115200, una línea por mensaje)
+
+`<m>` es una máscara de jugadores: 1 = J1, 2 = J2, 4 = J3, 8 = J4 (se suman; 15 = todos).
 
 | Dirección | Mensaje | Significado |
 |---|---|---|
-| PC → ESP32 | `ARM` / `ARM 1` / `ARM 2` | Abrir ambos botones / solo el 1 / solo el 2 |
-| PC → ESP32 | `RESET` | Cerrar botones y apagar LEDs |
-| PC → ESP32 | `PING`, `STATE`, `HELLO` | Diagnóstico |
-| ESP32 → PC | `WIN n` | El botón *n* pulsó primero |
-| ESP32 → PC | `LATE n us` | El otro botón llegó *us* microsegundos después |
-| ESP32 → PC | `EARLY n` | Botón *n* pulsado con los botones cerrados |
-| ESP32 → PC | `STATE IDLE` / `STATE ARMED m` / `STATE LOCKED` | Estado actual |
-
-LEDs: parpadeo lento = botón abierto; parpadeo rápido y luego fijo = ese equipo
-ganó el turno; apagado = cerrado.
+| App → placa | `ARM [m]` | Pregunta Rápida: abrir los botones |
+| App → placa | `TIMER [m]` | Retos de tiempo: 1.ª pulsación arranca, 2.ª detiene |
+| App → placa | `REFLEX <min> <max> [m]` | Reflejos: espera aleatoria (ms) y luego GO |
+| App → placa | `RESET` | Cerrar todo |
+| App → placa | `PING`, `STATE`, `HELLO`, `RAW`, `CAL` | Diagnóstico y recalibración |
+| Placa → app | `WIN n` / `LATE n us` / `EARLY n` | Primero en pulsar / llegó después / se anticipó |
+| Placa → app | `TSTART n` / `TSTOP n us` | Arrancó / detuvo con el tiempo medido |
+| Placa → app | `GO` / `REACT n us` / `FALSE n` | Verde / tiempo de reacción / anticipado |

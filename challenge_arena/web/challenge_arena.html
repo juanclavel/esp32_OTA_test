@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challenge Arena</title>
+<style>
+  :root {
+    --navy: #13233a; --navy-2: #1b3150; --navy-3: #26416a;
+    --ink: #eef3f9; --muted: #9fb2c8;
+    --teal: #13a3a0; --gold: #f2c14e; --ok: #30c27a; --bad: #e5484d;
+    --p0: #e5484d; --p1: #3e8ef7; --p2: #30c27a; --p3: #f2c14e;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(ellipse at top, var(--navy-2), var(--navy) 70%);
+    color: var(--ink); display: flex; flex-direction: column; overflow: hidden;
+  }
+  button { font: inherit; cursor: pointer; }
+  input, select { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* ---------- Barra superior ---------- */
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid rgba(255,255,255,.08); flex-wrap: wrap; }
+  .brand { font-weight: 800; letter-spacing: .08em; color: var(--gold); font-size: 14px; white-space: nowrap; }
+  .brand b { color: var(--ink); letter-spacing: 0; font-size: 19px; margin-left: 8px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab { border: 1px solid rgba(255,255,255,.14); background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+  .tab.on { background: var(--teal); color: #04201f; border-color: var(--teal); font-weight: 700; }
+  header .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); font-size: 13px; }
+  .pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #6b7a8c; }
+  .pill.on .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .pill.on { color: var(--ink); }
+  .tbtn { border: 1px solid rgba(255,255,255,.14); background: transparent; color: var(--ink); padding: 7px 12px; border-radius: 10px; font-size: 14px; }
+  .tbtn:hover { background: rgba(255,255,255,.08); }
+
+  /* ---------- Marcador general ---------- */
+  #scoreStrip { display: flex; gap: 10px; justify-content: center; padding: 10px 20px 0; flex-wrap: wrap; }
+  .chip { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,.06); font-weight: 700; }
+  .chip .sw { width: 12px; height: 12px; border-radius: 50%; }
+  .chip .pts { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .chip .fly { position: absolute; right: -6px; top: -18px; font-weight: 900; font-size: 20px; animation: floatUp 1.6s ease-out forwards; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translateY(12px); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  main { flex: 1; min-height: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; overflow: auto; }
+
+  /* ---------- Menú ---------- */
+  .menu { max-width: 1100px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .menu h2 { margin: 0; font-size: 20px; }
+  .menu h2 small { color: var(--muted); font-weight: 500; font-size: 14px; margin-left: 8px; }
+  .players-setup { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .pin { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.05); border-radius: 12px; padding: 8px 12px; }
+  .pin .sw { width: 14px; height: 14px; border-radius: 50%; }
+  .pin small { color: var(--muted); }
+  .pin input { width: 150px; background: var(--navy); color: var(--ink); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 6px 8px; }
+  .seg { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); }
+  .seg button { background: transparent; border: none; color: var(--ink); padding: 7px 14px; }
+  .seg button.on { background: var(--teal); color: #04201f; font-weight: 700; }
+  .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .gcard { text-align: left; border-radius: var(--radius); padding: 16px 18px; background: rgba(255,255,255,.04); border: 2px solid rgba(255,255,255,.1); color: var(--ink); display: flex; flex-direction: column; gap: 8px; position: relative; }
+  .gcard.on { border-color: var(--teal); background: rgba(19,163,160,.12); }
+  .gcard .num { font-size: 13px; color: var(--gold); font-weight: 800; letter-spacing: .1em; }
+  .gcard .t { font-size: 20px; font-weight: 800; }
+  .gcard .d { font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .gcard .check { position: absolute; top: 14px; right: 16px; width: 26px; height: 26px; border-radius: 8px; border: 2px solid rgba(255,255,255,.3); display: grid; place-items: center; font-weight: 900; }
+  .gcard.on .check { background: var(--teal); border-color: var(--teal); color: #04201f; }
+  .menu-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
+
+  /* ---------- Tarjetas de jugador ---------- */
+  .prow { display: grid; gap: 14px; grid-template-columns: repeat(var(--n), 1fr); }
+  .pcard { --c: var(--p0); position: relative; border-radius: var(--radius); background: rgba(255,255,255,.04); border: 2px solid color-mix(in srgb, var(--c) 40%, transparent); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transition: transform .2s, box-shadow .2s, background .2s, opacity .2s; }
+  .pcard .tag { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .pcard .name { font-size: clamp(18px, 2vw, 30px); font-weight: 800; color: color-mix(in srgb, var(--c) 70%, white); }
+  .pcard .big { font-size: clamp(34px, 5vw, 84px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .pcard .sub { font-size: 15px; color: var(--muted); min-height: 1.3em; font-weight: 600; }
+  .pcard .lamp { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .pcard.ready .lamp { background: var(--c); animation: pulse 1s infinite; }
+  .pcard.lit .lamp { background: var(--c); box-shadow: 0 0 24px var(--c); }
+  .pcard.winner { transform: scale(1.04); background: color-mix(in srgb, var(--c) 22%, transparent); border-color: var(--c); box-shadow: 0 0 50px color-mix(in srgb, var(--c) 45%, transparent); }
+  .pcard.out { opacity: .4; }
+  .pcard .medal { position: absolute; top: 10px; right: 12px; font-size: 26px; }
+  .pcard .key { font-size: 12px; color: var(--muted); }
+  .tries { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .try { padding: 3px 9px; border-radius: 8px; background: rgba(255,255,255,.08); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .try.best { background: var(--c); color: #0b1422; font-weight: 800; }
+  .try.null { color: #ff9a9d; }
+
+  /* ---------- Pregunta Rápida ---------- */
+  .qcard { flex: 1; min-height: 220px; border-radius: var(--radius); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); padding: 22px 32px; display: flex; flex-direction: column; gap: 14px; }
+  .qmeta { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+  .qmeta .pts { color: var(--gold); font-weight: 700; }
+  .qtext { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: clamp(26px, 3.4vw, 58px); font-weight: 800; line-height: 1.15; text-wrap: balance; }
+  .answer { text-align: center; font-size: clamp(20px, 2.4vw, 38px); font-weight: 800; color: var(--ok); min-height: 1.3em; }
+  .answer.peek { color: var(--muted); font-size: 17px; font-weight: 600; }
+
+  .banner { border-radius: var(--radius); padding: 14px 22px; text-align: center; font-size: clamp(20px, 2.2vw, 36px); font-weight: 900; background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 84px; }
+  .banner.armed { background: var(--teal); color: #04201f; animation: pulse 1.2s infinite; }
+  .banner.team { background: var(--c); color: #0b1422; }
+  .banner.ok { background: var(--ok); color: #04210f; }
+  .banner.bad { background: #5a1f27; color: #ffd6d8; }
+  .banner .timer { font-variant-numeric: tabular-nums; min-width: 2.2em; background: rgba(0,0,0,.2); border-radius: 12px; padding: 2px 12px; }
+  .banner .small { display: block; font-size: 15px; font-weight: 600; opacity: .85; }
+
+  /* ---------- Retos de tiempo ---------- */
+  .tophead { display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; }
+  .target { flex: 1; min-width: 280px; border-radius: var(--radius); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); padding: 16px 24px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .target .lbl { color: var(--muted); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  .target .val { font-size: clamp(40px, 5.5vw, 88px); font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .target .hint { font-size: 16px; color: var(--ink); }
+  .ranking { width: 320px; border-radius: var(--radius); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); padding: 12px 16px; font-size: 14px; }
+  .ranking h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .ranking ol { margin: 0; padding-left: 22px; }
+  .ranking li { padding: 2px 0; }
+  .ranking li span { color: var(--muted); }
+  .opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+  .opts input[type=number] { width: 80px; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: var(--navy); color: var(--ink); }
+
+  /* ---------- Reflejos ---------- */
+  .signal { border-radius: var(--radius); min-height: 220px; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(255,255,255,.05); font-size: clamp(36px, 6vw, 110px); font-weight: 900; transition: background .05s; }
+  .signal .small { font-size: clamp(16px, 1.8vw, 26px); font-weight: 600; opacity: .85; }
+  .signal.wait { background: #b3262c; }
+  .signal.go { background: #1fb86a; color: #03210f; transition: none; }
+
+  /* ---------- Controles ---------- */
+  footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 20px 14px; border-top: 1px solid rgba(255,255,255,.08); }
+  .cbtn { border: none; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 15px; background: var(--navy-3); color: var(--ink); }
+  .cbtn kbd { font: 600 12px ui-monospace, monospace; margin-left: 8px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.25); }
+  .cbtn:disabled { opacity: .35; cursor: default; }
+  .cbtn.primary { background: var(--teal); color: #04201f; }
+  .cbtn.ok { background: var(--ok); color: #04210f; }
+  .cbtn.bad { background: var(--bad); color: #fff; }
+
+  body.projector .host-only { display: none !important; }
+
+  /* ---------- Diálogos ---------- */
+  dialog { border: none; border-radius: var(--radius); padding: 0; background: var(--navy-2); color: var(--ink); width: min(760px, 92vw); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(5,10,20,.7); }
+  .dlg { padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; max-height: 88vh; overflow: auto; }
+  .dlg h2 { margin: 0; font-size: 22px; }
+  .dlg h3 { margin: 8px 0 0; font-size: 15px; color: var(--gold); letter-spacing: .06em; text-transform: uppercase; }
+  .dlg p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .dlg textarea { width: 100%; height: 320px; resize: vertical; background: var(--navy); color: var(--ink); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 12px; font: 14px/1.5 ui-monospace, monospace; }
+  .dlg .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+  .dlg input[type=text] { flex: 1; min-width: 200px; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: var(--navy); color: var(--ink); }
+  .grid-set { display: grid; grid-template-columns: 1fr auto; gap: 10px 18px; align-items: center; }
+  .grid-set label { font-size: 15px; }
+  .grid-set small { display: block; color: var(--muted); font-size: 12px; }
+  .grid-set input[type=number] { width: 90px; padding: 7px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: var(--navy); color: var(--ink); }
+  .grid-set input[type=checkbox] { width: 22px; height: 22px; }
+
+  #podium { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(10,18,32,.95); gap: 14px; z-index: 5; text-align: center; }
+  #podium.show { display: flex; }
+  #podium .big { font-size: clamp(40px, 6vw, 96px); font-weight: 900; color: var(--gold); }
+  #podium ol { list-style: none; padding: 0; margin: 0; font-size: clamp(22px, 2.6vw, 40px); }
+  #podium li { padding: 4px 0; }
+
+  #toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #2b2f3a; color: #fff; padding: 12px 20px; border-radius: 12px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 6; max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">CHALLENGE ARENA <b id="gameTitle">Menú</b></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="spacer"></div>
+  <span id="conn" class="pill host-only"><span class="dot"></span><span id="connText">Sin botones · teclas 1–4</span></span>
+  <button class="tbtn host-only" id="btnConnect">🔌 Conectar</button>
+  <button class="tbtn host-only" id="btnSettings">⚙️ Ajustes</button>
+  <button class="tbtn host-only" id="btnProjector" title="Abre una ventana sin respuestas ni controles para arrastrarla al proyector">📽️ Proyector</button>
+  <button class="tbtn" id="btnFull">⛶</button>
+</header>
+<div id="scoreStrip"></div>
+<main id="view"></main>
+<footer class="host-only" id="controls"></footer>
+
+<div id="podium">
+  <div style="color:var(--muted);font-size:22px">Marcador final</div>
+  <div class="big" id="podiumWinner"></div>
+  <ol id="podiumList"></ol>
+  <button class="cbtn host-only" id="podiumClose">Volver</button>
+</div>
+<div id="toast"></div>
+
+<dialog id="dlgConnect">
+  <div class="dlg">
+    <h2>Conectar los botones</h2>
+    <h3>Por red (Ethernet)</h3>
+    <p>Escribe la dirección de la placa. Si abriste esta página desde la placa (http://arena.local/), se conecta sola.</p>
+    <div class="row"><input type="text" id="netAddr" placeholder="arena.local o 192.168.1.50"><button class="cbtn primary" id="netGo">Conectar por red</button></div>
+    <h3>Por cable USB</h3>
+    <p>Solo en Google Chrome o Microsoft Edge.</p>
+    <div class="row"><button class="cbtn" id="usbGo">Conectar por USB</button></div>
+    <div class="row"><button class="tbtn" id="connDisc">Desconectar</button><button class="tbtn" id="connClose">Cerrar</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgQuestions">
+  <div class="dlg">
+    <h2>Preguntas</h2>
+    <p>Una pregunta por línea: <code>Pregunta | Respuesta | puntos</code>. Los puntos son opcionales. Las líneas que empiezan con <code>#</code> se ignoran.</p>
+    <textarea id="qEditor" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="tbtn" id="qRestore">Restaurar ejemplos</button>
+      <button class="tbtn" id="qCancel">Cancelar</button>
+      <button class="cbtn primary" id="qSave">Guardar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgSettings">
+  <div class="dlg">
+    <h2>Ajustes</h2>
+    <h3>Pregunta Rápida</h3>
+    <div class="grid-set">
+      <label for="s_quizPts">Puntos por respuesta correcta</label><input type="number" id="s_quizPts" min="0">
+      <label for="s_pen">Puntos que se restan si falla</label><input type="number" id="s_pen" min="0">
+      <label for="s_answerTime">Segundos para responder<small>0 = sin límite</small></label><input type="number" id="s_answerTime" min="0">
+      <label for="s_buzzTime">Segundos para pulsar<small>0 = sin límite</small></label><input type="number" id="s_buzzTime" min="0">
+      <label for="s_rebound">Rebote<small>Si un equipo falla, los demás pueden pulsar</small></label><input type="checkbox" id="s_rebound">
+      <label for="s_early">Castigar la anticipación<small>Quien pulsa antes de abrir queda fuera de esa pregunta</small></label><input type="checkbox" id="s_early">
+      <label for="s_shuffle">Barajar preguntas</label><input type="checkbox" id="s_shuffle">
+    </div>
+    <h3>Retos de tiempo</h3>
+    <div class="grid-set">
+      <label for="s_target">Objetivo de «10 segundos exactos» (s)</label><input type="number" id="s_target" min="1" step="0.25">
+      <label for="s_hideAfter">«Memoria de tiempo»: ocultar el contador a los (s)</label><input type="number" id="s_hideAfter" min="0" step="0.5">
+      <label for="s_attempts">Reflejos: intentos por serie</label><input type="number" id="s_attempts" min="1" max="10">
+      <label for="s_minWait">Reflejos: espera mínima (s)</label><input type="number" id="s_minWait" min="0.5" step="0.5">
+      <label for="s_maxWait">Reflejos: espera máxima (s)</label><input type="number" id="s_maxWait" min="0.5" step="0.5">
+    </div>
+    <h3>General</h3>
+    <div class="grid-set">
+      <label for="s_sound">Sonidos en la computadora</label><input type="checkbox" id="s_sound">
+    </div>
+    <div class="row">
+      <button class="tbtn" id="sResetScores">Poner marcador en 0</button>
+      <button class="tbtn" id="sResetRank">Borrar récords</button>
+      <button class="cbtn primary" id="sClose">Listo</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/* =========================================================================
+   Challenge Arena
+   - La placa (ESP32-S3) mide todos los tiempos y avisa por WebSocket o USB.
+   - Sin placa se puede jugar con las teclas 1, 2, 3 y 4.
+   - "Proyector" abre una copia sin controles ni respuestas (BroadcastChannel).
+   ========================================================================= */
+const IS_PROJECTOR = new URLSearchParams(location.search).get('vista') === 'proyector';
+if (IS_PROJECTOR) document.body.classList.add('projector');
+const channel = new BroadcastChannel('challenge-arena');
+const now = () => performance.timeOrigin + performance.now();
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+const store = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+const COLORS = ['var(--p0)', 'var(--p1)', 'var(--p2)', 'var(--p3)'];
+const MEDALS = ['🥇', '🥈', '🥉', ''];
+const PLACE_PTS = [3, 2, 1, 0];
+
+const GAMES = [
+  { id: 'quiz',      num: '11', kind: 'quiz',   title: 'Pregunta Rápida',     desc: 'El primero que pulsa responde. Si acierta, gana puntos; si falla, rebota a los demás.' },
+  { id: 'diez',      num: '02', kind: 'timer',  title: '10 segundos exactos', desc: 'Pulsa para arrancar y otra vez para detener en 10.000 s. El contador se ve.' },
+  { id: 'memoria',   num: '03', kind: 'timer',  title: 'Memoria de tiempo',   desc: 'Como el anterior, pero el contador se oculta a los 3 s. ¡Cuenta en tu mente!' },
+  { id: 'aleatorio', num: '04', kind: 'timer',  title: 'Tiempo aleatorio',    desc: 'Cada ronda tiene un objetivo distinto: 5.500, 7.250, 12.000 s…' },
+  { id: 'reflejos',  num: '05', kind: 'reflex', title: 'Reflejos',            desc: 'La pantalla pasa de rojo a verde tras una espera aleatoria. Anticiparse anula el intento.' },
+];
+const gameById = (id) => GAMES.find(g => g.id === id);
+
+const DEFAULT_QUESTIONS = `# Pregunta | Respuesta | puntos (opcional)
+¿Cuál es el planeta más grande del sistema solar? | Júpiter
+¿Cuántas patas tiene una araña? | 8
+¿En qué continente está Egipto? | África
+¿Cuál es el océano más grande del mundo? | El océano Pacífico
+¿Cuál es la capital de la República Dominicana? | Santo Domingo
+¿Cuántos lados tiene un hexágono? | 6
+¿Quién pintó la Mona Lisa? | Leonardo da Vinci
+¿Cuál es el animal terrestre más rápido? | El guepardo
+¿Cuántos minutos hay en una hora y media? | 90
+¿Qué instrumento musical tiene teclas blancas y negras? | El piano
+¿Qué color se obtiene al mezclar azul y amarillo? | Verde
+¿Cuántos jugadores de un equipo de béisbol hay en el campo a la defensiva? | 9
+¿Cuál es el hueso más largo del cuerpo humano? | El fémur
+¿En qué año llegó Cristóbal Colón a América? | 1492
+¿Qué elemento químico tiene el símbolo Au? | El oro
+¿Qué planeta es conocido como el planeta rojo? | Marte
+¿Qué idioma se habla en Brasil? | Portugués
+¿Qué gas necesitan las plantas para hacer la fotosíntesis? | Dióxido de carbono (CO₂)
+¿Cuántos días tiene un año bisiesto? | 366
+¿Qué banda grabó la canción «Bohemian Rhapsody»? | Queen | 5`;
+
+const DEFAULT_SETTINGS = {
+  quizPts: 3, pen: 0, answerTime: 10, buzzTime: 0, rebound: true, early: true, shuffle: false,
+  target: 10, hideAfter: 3, attempts: 3, minWait: 2, maxWait: 6, sound: true,
+};
+
+/* ---------- Estado ---------- */
+let settings = Object.assign({}, DEFAULT_SETTINGS, load('ca_settings', {}));
+let questionsText = localStorage.getItem('ca_questions') || DEFAULT_QUESTIONS;
+let questions = [];
+
+const APP = {
+  view: 'menu',          // 'menu' o el id de un juego
+  n: load('ca_n', 4),    // jugadores 2..4
+  names: load('ca_names', ['Equipo Rojo', 'Equipo Azul', 'Equipo Verde', 'Equipo Amarillo']),
+  scores: load('ca_scores', [0, 0, 0, 0]),
+  selected: load('ca_selected', ['quiz', 'diez', 'memoria', 'aleatorio', 'reflejos']),
+  podium: false,
+  projectorOpen: false,
+};
+let history = [];          // repartos de puntos, para deshacer
+let rankings = load('ca_rank', {});
+
+const Q = {};              // Pregunta Rápida
+const T = {};              // retos de tiempo
+const R = {};              // Reflejos
+
+const players = () => [...Array(APP.n).keys()];
+const fullMask = () => (1 << APP.n) - 1;
+const curGame = () => gameById(APP.view);
+const selectedGames = () => GAMES.filter(g => APP.selected.includes(g.id));
+
+function saveApp() {
+  store('ca_n', APP.n); store('ca_names', APP.names); store('ca_scores', APP.scores);
+  store('ca_selected', APP.selected); store('ca_rank', rankings);
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function fmtS(ms) { const s = Math.max(0, ms) / 1000; return (s < 10 ? '0' : '') + s.toFixed(3); }
+function fmtErr(ms) { const r = Math.round(ms); return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r) + ' ms'; }
+function prize(errMs) {
+  const a = Math.round(Math.abs(errMs));
+  return a === 0 ? '🏆 Gran premio' : a <= 10 ? 'Premio mayor' : a <= 50 ? 'Premio secundario' : a <= 100 ? 'Premio de consolación' : '';
+}
+
+/* ---------- Puntos del marcador general ---------- */
+let pendingFly = [];
+function award(deltas, label) {
+  if (!deltas.some(Boolean)) return;
+  history.push({ deltas: deltas.slice(), label });
+  deltas.forEach((d, i) => { APP.scores[i] += d; if (d) pendingFly.push({ i, d }); });
+  saveApp();
+}
+function undo() {
+  const h = history.pop();
+  if (!h) { toast('No hay puntos para deshacer'); return; }
+  h.deltas.forEach((d, i) => APP.scores[i] -= d);
+  saveApp(); toast('Deshecho: ' + (h.label || 'último reparto de puntos')); render();
+}
+function awardByPlace(order, label) {   // order: índices de jugador del mejor al peor
+  const d = [0, 0, 0, 0];
+  order.forEach((p, k) => d[p] += PLACE_PTS[k] || 0);
+  award(d, label);
+  return d;
+}
+
+/* ---------- Sonidos (Web Audio, sin archivos) ---------- */
+let actx;
+function tone(freq, dur, type = 'square', vol = 0.15, when = 0) {
+  if (!settings.sound || IS_PROJECTOR) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur);
+  } catch {}
+}
+const sfx = {
+  buzz: (p) => tone([880, 660, 990, 740][p] || 800, 0.35, 'square', 0.2),
+  armed: () => { tone(520, 0.12, 'sine', 0.2); tone(780, 0.18, 'sine', 0.2, 0.12); },
+  ok: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.22, i * 0.1)),
+  bad: () => tone(180, 0.5, 'sawtooth', 0.18),
+  tick: () => tone(1200, 0.05, 'sine', 0.1),
+  stop: () => tone(700, 0.12, 'triangle', 0.2),
+  timeout: () => { tone(300, 0.25, 'square', 0.15); tone(220, 0.4, 'square', 0.15, 0.25); },
+  early: () => tone(140, 0.25, 'sawtooth', 0.15),
+};
+
+/* =========================================================================
+   Conexión con la placa: WebSocket (red) o Web Serial (USB)
+   ========================================================================= */
+const link = { kind: null, ws: null, port: null, writer: null, addr: null, auto: false, retry: null };
+let connected = false;
+
+function setConnected(on, how) {
+  connected = on;
+  $('conn').classList.toggle('on', on);
+  $('connText').textContent = on ? `Botones conectados · ${how}` : (link.auto ? 'Buscando la placa…' : 'Sin botones · teclas 1–4');
+  render();
+}
+
+function connectWS(addr) {
+  disconnect(false);
+  link.kind = 'ws'; link.addr = addr; link.auto = true;
+  localStorage.setItem('ca_addr', addr);
+  let ws;
+  try { ws = new WebSocket(`ws://${addr}/ws`); } catch (e) { toast('Dirección no válida'); return; }
+  link.ws = ws;
+  setConnected(false);
+  ws.onopen = () => { setConnected(true, 'red'); send('HELLO'); };
+  ws.onmessage = (ev) => String(ev.data).split(/\r?\n/).forEach(l => l.trim() && onBoardLine(l.trim()));
+  ws.onclose = () => {
+    if (link.ws !== ws) return;
+    setConnected(false);
+    if (link.auto) { clearTimeout(link.retry); link.retry = setTimeout(() => link.ws === ws && connectWS(addr), 2000); }
+  };
+}
+
+async function connectUSB() {
+  if (!('serial' in navigator)) { alert('Este navegador no permite USB. Usa Chrome o Edge, o conéctate por red.'); return; }
+  try {
+    const port = await navigator.serial.requestPort();
+    disconnect(false);
+    await port.open({ baudRate: 115200 });
+    link.kind = 'usb'; link.port = port; link.writer = port.writable.getWriter();
+    setConnected(true, 'USB');
+    usbReadLoop(port);
+    send('HELLO');
+  } catch (e) { if (e.name !== 'NotFoundError') toast('No se pudo conectar: ' + e.message); }
+}
+
+async function usbReadLoop(port) {
+  const dec = new TextDecoder(); let buf = '';
+  while (link.port === port && port.readable) {
+    const reader = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split(/\r?\n/); buf = parts.pop();
+        parts.forEach(l => l.trim() && onBoardLine(l.trim()));
+      }
+    } catch (e) { console.warn(e); break; } finally { reader.releaseLock(); }
+  }
+  if (link.port === port) { link.port = null; link.writer = null; setConnected(false); }
+}
+
+function disconnect(update = true) {
+  link.auto = false; clearTimeout(link.retry);
+  if (link.ws) { const w = link.ws; link.ws = null; try { w.close(); } catch {} }
+  if (link.port) { const p = link.port; link.port = null; try { link.writer?.releaseLock(); p.close(); } catch {} link.writer = null; }
+  link.kind = null;
+  if (update) setConnected(false);
+}
+
+function send(cmd) {
+  if (!connected) return;
+  console.log('→ placa', cmd);
+  if (link.kind === 'ws' && link.ws?.readyState === 1) link.ws.send(cmd);
+  else if (link.kind === 'usb' && link.writer) link.writer.write(new TextEncoder().encode(cmd + '\n')).catch(console.warn);
+}
+
+function onBoardLine(line) {
+  console.log('placa →', line);
+  const [cmd, a, b] = line.split(/\s+/);
+  const p = parseInt(a, 10) - 1;
+  const us = parseInt(b, 10);
+  switch (cmd) {
+    case 'HELLO': onBoardHello(); break;
+    case 'WIN': quizBuzz(p, 'hw'); break;
+    case 'LATE': quizLate(p, us / 1000); break;
+    case 'EARLY': quizEarly(p); break;
+    case 'TSTART': timerStart(p, now()); break;
+    case 'TSTOP': timerStop(p, us / 1000); break;
+    case 'GO': reflexGo(now()); break;
+    case 'FALSE': reflexFalse(p); break;
+    case 'REACT': reflexReact(p, us / 1000); break;
+  }
+}
+
+/* La placa se acaba de conectar o reiniciar: se le manda el estado que toca. */
+function onBoardHello() {
+  const g = curGame();
+  if (g?.kind === 'timer' && T.phase === 'running') { toast('La placa se reconectó: se repite la ronda'); timerNewRound(); return; }
+  if (g?.kind === 'reflex' && (R.phase === 'wait' || R.phase === 'go')) { toast('La placa se reconectó: se repite el intento'); reflexAbort(); return; }
+  syncHardware();
+}
+
+function syncHardware() {
+  if (!connected) return;
+  const g = curGame();
+  if (g?.kind === 'quiz' && Q.phase === 'armed') send('ARM ' + quizMask());
+  else if (g?.kind === 'quiz' && Q.phase === 'answering') { /* la placa ya está bloqueada con el LED del ganador */ }
+  else if (g?.kind === 'timer' && T.phase === 'running') send('TIMER ' + fullMask());
+  else if (g?.kind === 'reflex' && (R.phase === 'wait' || R.phase === 'go')) { /* lo maneja reflexStart */ }
+  else send('RESET');
+}
+
+/* =========================================================================
+   Navegación
+   ========================================================================= */
+function openGame(id) {
+  stopAllTimers();
+  APP.view = id;
+  APP.podium = false;
+  const g = curGame();
+  if (g?.kind === 'quiz') quizInit();
+  if (g?.kind === 'timer') timerInit();
+  if (g?.kind === 'reflex') reflexInit();
+  syncHardware();
+  render();
+}
+function nextGame() {
+  const list = selectedGames();
+  const i = list.findIndex(g => g.id === APP.view);
+  if (i >= 0 && i < list.length - 1) openGame(list[i + 1].id);
+  else { APP.podium = true; render(); }
+}
+function stopAllTimers() {
+  clearInterval(quizTimer); quizTimer = null;
+  clearTimeout(R.simTimer); clearTimeout(R.endTimer);
+}
+
+/* =========================================================================
+   Pregunta Rápida
+   ========================================================================= */
+function parseQuestions(text) {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => {
+    const [q, a = '', p = ''] = l.split('|').map(s => s.trim());
+    const pts = parseInt(p, 10);
+    return { q, a, pts: Number.isFinite(pts) ? pts : null };
+  }).filter(x => x.q);
+}
+function loadQuestions() {
+  questions = parseQuestions(questionsText);
+  if (settings.shuffle) for (let i = questions.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [questions[i], questions[j]] = [questions[j], questions[i]]; }
+  if (!questions.length) questions = [{ q: 'Agrega preguntas en 📝 Preguntas', a: '', pts: null }];
+}
+const curQ = () => questions[Math.min(Q.qi, questions.length - 1)] || { q: 'Esperando al presentador…', a: '', pts: null };
+const qPoints = () => curQ().pts ?? settings.quizPts;
+
+function quizInit() { if (Q.qi === undefined) { loadQuestions(); Q.qi = 0; } quizGoTo(Q.qi, false); }
+function quizMask() { let m = 0; players().forEach(p => { if (!Q.tried[p]) m |= 1 << p; }); return m; }
+function quizSetPhase(ph) { Q.phase = ph; clearInterval(quizTimer); quizTimer = null; syncHardware(); render(); }
+
+function quizGoTo(i, doRender = true) {
+  Q.qi = Math.max(0, Math.min(questions.length - 1, i));
+  Object.assign(Q, { winner: -1, tried: [false, false, false, false], early: [false, false, false, false], revealed: false, result: null, late: {}, deadline: 0 });
+  Q.phase = 'reading';
+  clearInterval(quizTimer); quizTimer = null;
+  if (doRender) { syncHardware(); render(); }
+}
+
+function quizArm() {
+  if (Q.phase !== 'reading') return;
+  if (!quizMask()) { toast('Nadie puede responder esta pregunta'); return; }
+  Q.winner = -1; Q.late = {};
+  Q.deadline = settings.buzzTime > 0 ? now() + settings.buzzTime * 1000 : 0;
+  quizSetPhase('armed'); sfx.armed(); quizStartTimer();
+}
+
+function quizBuzz(p, source) {
+  if (curGame()?.kind !== 'quiz' || !(p >= 0 && p < APP.n)) return;
+  if (Q.phase !== 'armed' || Q.tried[p]) { if (source === 'hw' && Q.phase !== 'armed') send('RESET'); return; }
+  Q.winner = p;
+  Q.deadline = settings.answerTime > 0 ? now() + settings.answerTime * 1000 : 0;
+  sfx.buzz(p); quizSetPhase('answering'); quizStartTimer();
+}
+function quizLate(p, ms) {
+  if (curGame()?.kind === 'quiz' && Q.phase === 'answering' && p !== Q.winner && Number.isFinite(ms)) { Q.late[p] = ms; render(); }
+}
+function quizEarly(p) {
+  if (curGame()?.kind !== 'quiz' || Q.phase !== 'reading' || !(p >= 0 && p < APP.n)) return;
+  sfx.early();
+  if (settings.early && !Q.tried[p]) { Q.tried[p] = true; Q.early[p] = true; toast(`¡${APP.names[p]} pulsó antes de tiempo! Queda fuera de esta pregunta.`); }
+  else toast(`${APP.names[p]} pulsó antes de abrir los botones`);
+  render();
+}
+function quizCorrect() {
+  if (Q.phase !== 'answering') return;
+  const d = [0, 0, 0, 0]; d[Q.winner] = qPoints(); award(d, `+${qPoints()} a ${APP.names[Q.winner]}`);
+  Q.result = 'ok'; Q.revealed = true; sfx.ok(); quizSetPhase('done');
+}
+function quizWrong() {
+  if (Q.phase !== 'answering') return;
+  const p = Q.winner;
+  if (settings.pen > 0) { const d = [0, 0, 0, 0]; d[p] = -settings.pen; award(d, `−${settings.pen} a ${APP.names[p]}`); }
+  Q.tried[p] = true; sfx.bad();
+  if (settings.rebound && quizMask()) {
+    Q.winner = -1; Q.late = {};
+    Q.deadline = settings.buzzTime > 0 ? now() + settings.buzzTime * 1000 : 0;
+    quizSetPhase('armed'); quizStartTimer();
+  } else { Q.result = 'bad'; Q.revealed = true; quizSetPhase('done'); }
+}
+function quizReveal() { Q.revealed = true; if (Q.phase !== 'done') { Q.result = Q.result || 'shown'; quizSetPhase('done'); } else render(); }
+function quizNext() { if (Q.qi >= questions.length - 1) { toast('Fin de las preguntas · pulsa G para el siguiente juego'); return; } quizGoTo(Q.qi + 1); }
+
+let quizTimer = null, quizLastSec = null;
+function quizStartTimer() {
+  clearInterval(quizTimer);
+  if (!Q.deadline) return;
+  quizLastSec = null;
+  quizTimer = setInterval(() => {
+    const left = Math.ceil((Q.deadline - now()) / 1000);
+    if (left !== quizLastSec) { quizLastSec = left; if (left <= 3 && left > 0) sfx.tick(); renderBanner(); }
+    if (now() >= Q.deadline) {
+      clearInterval(quizTimer); quizTimer = null;
+      if (Q.phase === 'answering') { toast(`Se acabó el tiempo de ${APP.names[Q.winner]}`); quizWrong(); }
+      else if (Q.phase === 'armed') { sfx.timeout(); Q.result = 'timeout'; Q.revealed = true; quizSetPhase('done'); }
+    }
+  }, 100);
+}
+
+/* =========================================================================
+   Retos de tiempo (10 segundos, Memoria de tiempo, Tiempo aleatorio)
+   ========================================================================= */
+function randomTarget() { return (3000 + 250 * Math.floor(Math.random() * 49)); }   // 3.000 a 15.000 s
+
+function timerInit() {
+  T.phase = 'ready'; T.round = 0; T.awarded = null;
+  T.target = curGame().id === 'aleatorio' ? randomTarget() : Math.round(settings.target * 1000);
+  T.hideAfter = curGame().id === 'memoria' ? Math.round(settings.hideAfter * 1000) : 0;
+  T.p = players().map(() => ({ st: 'idle', start: 0, value: null }));
+}
+
+function timerNewRound() {
+  const g = curGame();
+  if (T.phase === 'done' || T.round === 0) {
+    if (g.id === 'aleatorio' && T.round > 0) T.target = randomTarget();
+    else if (g.id !== 'aleatorio') T.target = Math.round(settings.target * 1000);
+  }
+  T.hideAfter = g.id === 'memoria' ? Math.round(settings.hideAfter * 1000) : 0;
+  T.round++; T.phase = 'running'; T.awarded = null;
+  T.p = players().map(() => ({ st: 'wait', start: 0, value: null }));
+  syncHardware(); sfx.armed(); render(); startRaf();
+}
+function timerCancel() {
+  if (T.phase !== 'running') return;
+  T.phase = 'ready'; T.p.forEach(p => { if (p.st !== 'done') p.st = 'idle'; });
+  syncHardware(); render();
+}
+function timerStart(i, t) {
+  if (curGame()?.kind !== 'timer' || T.phase !== 'running' || !T.p[i] || T.p[i].st !== 'wait') return;
+  Object.assign(T.p[i], { st: 'run', start: t }); sfx.tick(); render(); startRaf();
+}
+function timerStop(i, valueMs) {
+  if (curGame()?.kind !== 'timer' || T.phase !== 'running' || !T.p[i]) return;
+  const p = T.p[i];
+  if (p.st !== 'run' && p.st !== 'wait') return;
+  Object.assign(p, { st: 'done', value: valueMs });
+  const err = valueMs - T.target;
+  addRank(curGame().id, { name: APP.names[i], value: valueMs, target: T.target, err }, (a, b) => Math.abs(a.err) - Math.abs(b.err));
+  sfx.stop(); timerCheckEnd(); render();
+}
+function timerCheckEnd() {
+  if (!T.p.every(p => p.st === 'done' || p.st === 'dnf')) return;
+  T.phase = 'done';
+  const order = players().filter(i => T.p[i].st === 'done').sort((a, b) => Math.abs(T.p[a].value - T.target) - Math.abs(T.p[b].value - T.target));
+  T.order = order;
+  T.awarded = awardByPlace(order, `ronda ${T.round} de ${curGame().title}`);
+  syncHardware(); sfx.ok();
+}
+
+/* =========================================================================
+   Reflejos
+   ========================================================================= */
+function reflexInit() {
+  R.phase = 'ready'; R.n = 0; R.goAt = 0; R.order = null;
+  R.p = players().map(() => ({ tries: [], cur: 'idle' }));
+}
+function reflexStart() {
+  if (R.phase === 'wait' || R.phase === 'go') return;
+  if (R.phase === 'over' || R.n >= settings.attempts) reflexInit();
+  R.phase = 'wait'; R.goAt = 0;
+  R.p.forEach(p => p.cur = 'wait');
+  const mn = Math.round(settings.minWait * 1000), mx = Math.round(Math.max(settings.minWait, settings.maxWait) * 1000);
+  if (connected) send(`REFLEX ${mn} ${mx} ${fullMask()}`);
+  else R.simTimer = setTimeout(() => reflexGo(0), mn + Math.random() * (mx - mn));
+  render();
+}
+function reflexGo(t) {
+  if (curGame()?.kind !== 'reflex' || R.phase !== 'wait') return;
+  R.phase = 'go'; R.goAt = t;
+  render();
+  if (!t) requestAnimationFrame(ts => { R.goAt = performance.timeOrigin + ts; });   // sin placa: momento en que se pinta el verde
+  clearTimeout(R.endTimer);
+  R.endTimer = setTimeout(reflexEndAttempt, 2500);
+}
+function reflexFalse(i) {
+  if (curGame()?.kind !== 'reflex' || !R.p[i] || R.p[i].cur !== 'wait' || R.phase !== 'wait') return;
+  R.p[i].cur = 'false'; R.p[i].tries[R.n] = 'F'; sfx.early();
+  toast(`¡${APP.names[i]} se anticipó! Intento nulo`);
+  if (R.p.every(p => p.cur !== 'wait')) reflexEndAttempt(); else render();
+}
+function reflexReact(i, ms) {
+  if (curGame()?.kind !== 'reflex' || !R.p[i] || R.p[i].cur !== 'wait' || R.phase !== 'go') return;
+  R.p[i].cur = 'done'; R.p[i].tries[R.n] = Math.max(0, ms);
+  if (R.p.every(p => p.cur !== 'wait')) reflexEndAttempt(); else render();
+}
+function reflexEndAttempt() {
+  clearTimeout(R.simTimer); clearTimeout(R.endTimer);
+  if (R.phase !== 'wait' && R.phase !== 'go') return;
+  R.p.forEach(p => { if (p.cur === 'wait') { p.tries[R.n] = 'S'; p.cur = 'done'; } });
+  R.n++;
+  if (R.n >= settings.attempts) {
+    R.phase = 'over';
+    const best = R.p.map(p => { const v = p.tries.filter(x => typeof x === 'number'); return v.length ? Math.min(...v) : null; });
+    R.best = best;
+    R.order = players().filter(i => best[i] != null).sort((a, b) => best[a] - best[b]);
+    R.order.forEach(i => addRank('reflejos', { name: APP.names[i], value: best[i] }, (a, b) => a.value - b.value));
+    R.awarded = awardByPlace(R.order, 'serie de Reflejos');
+    sfx.ok();
+  } else R.phase = 'result';
+  syncHardware(); render();
+}
+function reflexAbort() {
+  clearTimeout(R.simTimer); clearTimeout(R.endTimer);
+  R.phase = R.n ? 'result' : 'ready';
+  R.p.forEach(p => { p.cur = 'idle'; delete p.tries[R.n]; });
+  syncHardware(); render();
+}
+const bestOf = (p) => { const v = p.tries.filter(x => typeof x === 'number'); return v.length ? Math.min(...v) : null; };
+
+/* ---------- Récords ---------- */
+function addRank(game, entry, cmp) {
+  const list = rankings[game] || (rankings[game] = []);
+  list.push({ ...entry, ts: Date.now() });
+  list.sort(cmp); list.splice(20);
+  saveApp();
+}
+
+/* =========================================================================
+   Dibujo
+   ========================================================================= */
+function render() {
+  const g = curGame();
+  $('gameTitle').textContent = g ? g.title : 'Menú';
+  renderTabs(); renderStrip(); renderView(); renderControls(); renderPodium();
+  broadcast();
+}
+
+function renderTabs() {
+  const tabs = [{ id: 'menu', title: '☰ Menú' }, ...selectedGames()];
+  $('tabs').innerHTML = tabs.map(t => `<button class="tab ${APP.view === t.id ? 'on' : ''} ${t.id === 'menu' ? 'host-only' : ''}" data-go="${t.id}">${esc(t.title)}</button>`).join('');
+  $('tabs').querySelectorAll('[data-go]').forEach(b => b.onclick = () => b.dataset.go === 'menu' ? goMenu() : openGame(b.dataset.go));
+}
+function goMenu() { stopAllTimers(); APP.view = 'menu'; send('RESET'); render(); }
+
+function renderStrip() {
+  const el = $('scoreStrip');
+  el.innerHTML = players().map(i => `<div class="chip" data-chip="${i}"><span class="sw" style="background:${COLORS[i]}"></span>${esc(APP.names[i])}<span class="pts">${APP.scores[i]}</span></div>`).join('');
+  pendingFly.forEach(({ i, d }) => {
+    const c = el.querySelector(`[data-chip="${i}"]`); if (!c) return;
+    const f = document.createElement('span'); f.className = 'fly'; f.textContent = (d > 0 ? '+' : '') + d;
+    f.style.color = d > 0 ? 'var(--ok)' : 'var(--bad)'; c.append(f);
+  });
+  if (!IS_PROJECTOR) lastFly = pendingFly;
+  pendingFly = [];
+}
+let lastFly = [];
+
+function pcard(i, { cls = '', big = '', sub = '', extra = '', medal = '', tag = '' } = {}) {
+  return `<div class="pcard ${cls}" style="--c:${COLORS[i]}">
+    ${medal ? `<div class="medal">${medal}</div>` : ''}
+    <div class="tag">${tag || 'Botón A' + (i + 1)}</div>
+    <div class="name">${esc(APP.names[i])}</div>
+    <div class="lamp"></div>
+    ${big !== '' ? `<div class="big" id="big${i}">${big}</div>` : ''}
+    <div class="sub" id="sub${i}">${sub}</div>
+    ${extra}
+    <div class="key host-only">${connected ? '' : 'Tecla de prueba: ' + (i + 1)}</div>
+  </div>`;
+}
+
+function renderView() {
+  const v = $('view'); const g = curGame();
+  if (!g) { v.innerHTML = menuHTML(); bindMenu(); return; }
+  if (g.kind === 'quiz') v.innerHTML = quizHTML();
+  if (g.kind === 'timer') v.innerHTML = timerHTML();
+  if (g.kind === 'reflex') v.innerHTML = reflexHTML();
+  renderBanner();
+}
+
+/* ----- Menú ----- */
+function menuHTML() {
+  return `<div class="menu">
+    <h2>Jugadores <small>un botón por jugador o equipo: A1, A2, A3, A4</small></h2>
+    <div class="players-setup">
+      <div class="seg">${[2, 3, 4].map(k => `<button data-n="${k}" class="${APP.n === k ? 'on' : ''}">${k}</button>`).join('')}</div>
+      ${players().map(i => `<label class="pin"><span class="sw" style="background:${COLORS[i]}"></span><small>A${i + 1}</small><input data-name="${i}" value="${esc(APP.names[i])}" maxlength="24"></label>`).join('')}
+    </div>
+    <h2>Juegos <small>toca para elegir cuáles se juegan (en este orden)</small></h2>
+    <div class="games">
+      ${GAMES.map(gm => `<button class="gcard ${APP.selected.includes(gm.id) ? 'on' : ''}" data-sel="${gm.id}">
+        <span class="check">${APP.selected.includes(gm.id) ? '✓' : ''}</span>
+        <span class="num">RETO ${gm.num}</span><span class="t">${esc(gm.title)}</span><span class="d">${esc(gm.desc)}</span>
+      </button>`).join('')}
+    </div>
+    <div class="menu-actions">
+      <button class="tbtn" id="mQuestions">📝 Editar preguntas</button>
+      <button class="tbtn" id="mPodium">🏆 Ver marcador</button>
+      <button class="cbtn primary" id="mStart">Empezar ▸</button>
+    </div>
+  </div>`;
+}
+function bindMenu() {
+  if (IS_PROJECTOR) return;
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { APP.n = +b.dataset.n; saveApp(); render(); });
+  document.querySelectorAll('[data-name]').forEach(inp => inp.oninput = () => { APP.names[+inp.dataset.name] = inp.value.trim() || `Jugador ${+inp.dataset.name + 1}`; saveApp(); renderStrip(); broadcast(); });
+  document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => {
+    const id = b.dataset.sel;
+    APP.selected = APP.selected.includes(id) ? APP.selected.filter(x => x !== id) : GAMES.map(gm => gm.id).filter(x => x === id || APP.selected.includes(x));
+    saveApp(); render();
+  });
+  $('mQuestions').onclick = openQuestions;
+  $('mPodium').onclick = () => { APP.podium = true; render(); };
+  $('mStart').onclick = () => { const l = selectedGames(); if (!l.length) { toast('Elige al menos un juego'); return; } openGame(l[0].id); };
+}
+
+/* ----- Pregunta Rápida ----- */
+function quizHTML() {
+  const q = curQ(), p = qPoints(), mask = quizMask();
+  let ans = '', ansCls = 'answer';
+  if (Q.revealed) ans = q.a ? '✔ ' + esc(q.a) : '';
+  else if (!IS_PROJECTOR && APP.projectorOpen && q.a) { ansCls = 'answer peek'; ans = 'Respuesta (solo presentador): ' + esc(q.a); }
+  const cards = players().map(i => {
+    const ready = Q.phase === 'armed' && (mask & (1 << i));
+    const win = Q.winner === i && (Q.phase === 'answering' || (Q.phase === 'done' && Q.result === 'ok'));
+    const sub = Q.early[i] && Q.phase !== 'done' ? 'Se anticipó · fuera'
+      : Q.tried[i] && Q.phase !== 'done' ? 'Ya respondió'
+      : Q.late[i] != null ? `+${Q.late[i] < 10 ? Q.late[i].toFixed(1) : Math.round(Q.late[i])} ms` : '';
+    return pcard(i, { cls: `${ready ? 'ready' : ''} ${win ? 'winner lit' : ''} ${Q.tried[i] && Q.phase !== 'done' ? 'out' : ''}`, big: APP.scores[i], sub });
+  }).join('');
+  return `<div class="qcard">
+      <div class="qmeta"><span>Pregunta ${Q.qi + 1} / ${questions.length}</span><span class="pts">${p} punto${p === 1 ? '' : 's'}</span></div>
+      <div class="qtext">${esc(q.q)}</div>
+      <div class="${ansCls}">${ans}</div>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="prow" style="--n:${APP.n}">${cards}</div>`;
+}
+
+function renderBanner() {
+  const b = $('banner'); if (!b) return;
+  const g = curGame(); if (g?.kind !== 'quiz') return;
+  const left = Q.deadline ? Math.max(0, Math.ceil((Q.deadline - now()) / 1000)) : null;
+  const timer = left !== null && (Q.phase === 'armed' || Q.phase === 'answering') ? `<span class="timer">${left}</span>` : '';
+  let cls = '', html = '';
+  const n = APP.names;
+  if (Q.phase === 'reading') html = 'Lee la pregunta… los botones están cerrados';
+  else if (Q.phase === 'armed') {
+    const m = quizMask(), who = players().filter(i => m & (1 << i));
+    cls = 'armed';
+    html = who.length === APP.n ? `¡Botones abiertos! Pulsa si sabes la respuesta ${timer}`
+      : `${Q.tried.some((t, i) => t && !Q.early[i]) ? '¡Rebote! ' : ''}Pueden pulsar: ${who.map(i => esc(n[i])).join(', ')} ${timer}`;
+  } else if (Q.phase === 'answering') {
+    const lates = Object.values(Q.late);
+    const by = lates.length ? `<span class="small">Ganó por ${(() => { const m = Math.min(...lates); return m < 10 ? m.toFixed(1) : Math.round(m); })()} ms</span>` : '';
+    cls = 'team'; b.style.setProperty('--c', COLORS[Q.winner]);
+    html = `<span>¡Responde ${esc(n[Q.winner])}!${by}</span> ${timer}`;
+  } else if (Q.phase === 'done') {
+    if (Q.result === 'ok') { cls = 'ok'; html = `¡Correcto! +${qPoints()} para ${esc(n[Q.winner])}`; }
+    else if (Q.result === 'bad') { cls = 'bad'; html = 'Nadie acertó esta vez'; }
+    else if (Q.result === 'timeout') { cls = 'bad'; html = 'Se acabó el tiempo'; }
+    else html = 'Respuesta revelada';
+  }
+  b.className = 'banner ' + cls; b.innerHTML = html;
+}
+
+/* ----- Retos de tiempo ----- */
+function rankHTML(game, fmt) {
+  const list = (rankings[game] || []).slice(0, 6);
+  return `<div class="ranking"><h3>Récords · ${esc(gameById(game).title)}</h3>${list.length ? `<ol>${list.map(fmt).join('')}</ol>` : '<span style="color:var(--muted)">Todavía no hay récords</span>'}</div>`;
+}
+function timerHTML() {
+  const g = curGame();
+  const hint = T.phase === 'ready' ? 'Pulsa <b>Espacio</b> para preparar la ronda'
+    : T.phase === 'running' ? 'Cada jugador pulsa su botón para <b>arrancar</b> y otra vez para <b>detener</b>'
+    : `Ronda ${T.round} terminada · <b>Espacio</b> para otra ronda`;
+  const cards = players().map(i => {
+    const p = T.p[i] || { st: 'idle' };
+    let big = '00.000', sub = '', cls = '', medal = '';
+    if (p.st === 'wait') { sub = 'Listo: pulsa para arrancar'; cls = 'ready'; }
+    else if (p.st === 'run') { cls = 'lit'; sub = T.hideAfter ? 'Cuenta en tu mente…' : 'Contando…'; }
+    else if (p.st === 'done') {
+      const err = p.value - T.target;
+      big = fmtS(p.value); sub = `${fmtErr(err)} ${prize(err) ? '· ' + prize(err) : ''}`;
+    } else if (p.st === 'dnf') { big = '—'; sub = 'No se detuvo'; }
+    if (T.phase === 'done' && T.order) {
+      const k = T.order.indexOf(i);
+      if (k >= 0) { medal = MEDALS[k]; if (k === 0) cls += ' winner'; if (T.awarded?.[i]) sub += ` · +${T.awarded[i]}`; }
+    }
+    return pcard(i, { cls, big, sub, medal });
+  }).join('');
+  return `<div class="tophead">
+      <div class="target">
+        <div class="lbl">${esc(g.title)}${T.round ? ' · ronda ' + T.round : ''}</div>
+        <div class="val">Objetivo ${fmtS(T.target)} s</div>
+        <div class="hint">${g.id === 'memoria' ? `El contador se oculta a los ${fmtS(T.hideAfter).replace(/^0/, '')} s · ` : ''}${hint}</div>
+      </div>
+      ${rankHTML(g.id, e => `<li>${esc(e.name)} — ${fmtS(e.value)} s <span>(${fmtErr(e.err)}${g.id === 'aleatorio' ? ', obj. ' + fmtS(e.target) : ''})</span></li>`)}
+    </div>
+    <div class="prow" style="--n:${APP.n}">${cards}</div>`;
+}
+
+let rafOn = false;
+function startRaf() {
+  if (rafOn) return; rafOn = true;
+  const step = () => {
+    const g = curGame();
+    if (g?.kind !== 'timer' || T.phase !== 'running') { rafOn = false; return; }
+    const t = now();
+    let changed = false;
+    T.p.forEach((p, i) => {
+      if (p.st !== 'run') return;
+      const el = $('big' + i), elapsed = t - p.start;
+      if (el) el.textContent = T.hideAfter && elapsed > T.hideAfter ? '??.???' : fmtS(elapsed);
+      if (!IS_PROJECTOR && elapsed > T.target + 10000) { p.st = 'dnf'; changed = true; }
+    });
+    if (changed) { timerCheckEnd(); render(); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ----- Reflejos ----- */
+function reflexHTML() {
+  const attempts = settings.attempts;
+  let sig = '', sigCls = '';
+  if (R.phase === 'ready') sig = `¿Listos?<span class="small">${attempts} intento${attempts > 1 ? 's' : ''} · pulsa Espacio para empezar</span>`;
+  else if (R.phase === 'wait') { sigCls = 'wait'; sig = `Espera…<span class="small">pulsa cuando se ponga verde</span>`; }
+  else if (R.phase === 'go') { sigCls = 'go'; sig = '¡YA!'; }
+  else if (R.phase === 'result') sig = `Intento ${R.n} de ${attempts}<span class="small">Espacio para el siguiente intento</span>`;
+  else if (R.phase === 'over') {
+    const w = R.order?.[0];
+    sig = w != null ? `¡Gana ${esc(APP.names[w])}!<span class="small">mejor tiempo ${Math.round(R.best[w])} ms · Espacio para otra serie</span>` : 'Nadie tuvo un intento válido<span class="small">Espacio para otra serie</span>';
+  }
+  const cards = players().map(i => {
+    const p = R.p[i] || { tries: [], cur: 'idle' };
+    const best = bestOf(p);
+    const last = p.tries[R.phase === 'go' || R.phase === 'wait' ? R.n : R.n - 1];
+    let big = '—', sub = '';
+    if (R.phase === 'wait' || R.phase === 'go') {
+      if (p.cur === 'false') { big = 'Nulo'; sub = 'Se anticipó'; }
+      else if (typeof last === 'number') { big = Math.round(last) + ' ms'; }
+      else big = '···';
+    } else if (typeof last === 'number') big = Math.round(last) + ' ms';
+    else if (last === 'F') { big = 'Nulo'; sub = 'Se anticipó'; }
+    else if (last === 'S') { big = '—'; sub = 'Sin reacción'; }
+    const tries = [...Array(attempts).keys()].map(k => {
+      const x = p.tries[k];
+      const txt = typeof x === 'number' ? Math.round(x) + ' ms' : x === 'F' ? 'nulo' : x === 'S' ? 'sin' : '—';
+      return `<span class="try ${typeof x === 'number' && x === best && R.phase === 'over' ? 'best' : ''} ${x === 'F' || x === 'S' ? 'null' : ''}">${k + 1}: ${txt}</span>`;
+    }).join('');
+    let cls = '', medal = '';
+    if (R.phase === 'go' && p.cur === 'wait') cls = 'lit';
+    if (p.cur === 'false' && (R.phase === 'wait' || R.phase === 'go')) cls = 'out';
+    if (R.phase === 'over' && R.order) {
+      const k = R.order.indexOf(i);
+      if (k >= 0) { medal = MEDALS[k]; if (k === 0) cls += ' winner'; sub = `Mejor: ${Math.round(best)} ms${R.awarded?.[i] ? ' · +' + R.awarded[i] : ''}`; }
+    }
+    return pcard(i, { cls, big, sub, medal, extra: `<div class="tries">${tries}</div>` });
+  }).join('');
+  return `<div class="tophead">
+      <div class="signal ${sigCls}">${sig}</div>
+      ${rankHTML('reflejos', e => `<li>${esc(e.name)} — ${Math.round(e.value)} ms</li>`)}
+    </div>
+    <div class="prow" style="--n:${APP.n}">${cards}</div>`;
+}
+
+/* ----- Controles del presentador ----- */
+function cbtn(id, label, key, cls = '', disabled = false) {
+  return `<button class="cbtn ${cls}" data-act="${id}" ${disabled ? 'disabled' : ''}>${label}${key ? `<kbd>${key}</kbd>` : ''}</button>`;
+}
+function renderControls() {
+  if (IS_PROJECTOR) return;
+  const g = curGame(); let html = '';
+  const list = selectedGames(), last = list[list.length - 1]?.id === APP.view;
+  const nextG = cbtn('nextGame', last ? '🏆 Marcador final' : 'Siguiente juego ▸', 'G');
+  if (!g) html = '';
+  else if (g.kind === 'quiz') {
+    html = cbtn('arm', 'Abrir botones', 'Espacio', 'primary', Q.phase !== 'reading' || !quizMask())
+      + cbtn('ok', 'Correcto', 'C', 'ok', Q.phase !== 'answering')
+      + cbtn('bad', 'Incorrecto', 'X', 'bad', Q.phase !== 'answering')
+      + cbtn('reveal', 'Mostrar respuesta', 'R', '', Q.phase === 'done' && Q.revealed)
+      + cbtn('prev', 'Anterior', 'B', '', Q.qi === 0)
+      + cbtn('next', 'Siguiente pregunta', 'N', '', Q.qi >= questions.length - 1)
+      + cbtn('questions', '📝 Preguntas', '')
+      + cbtn('undo', 'Deshacer puntos', 'Z') + nextG;
+  } else if (g.kind === 'timer') {
+    html = cbtn('space', T.phase === 'running' ? 'Ronda en curso…' : T.round ? 'Nueva ronda' : 'Preparar ronda', 'Espacio', 'primary', T.phase === 'running')
+      + cbtn('cancel', 'Cancelar ronda', 'Esc', '', T.phase !== 'running')
+      + cbtn('undo', 'Deshacer puntos', 'Z') + nextG;
+  } else if (g.kind === 'reflex') {
+    const busy = R.phase === 'wait' || R.phase === 'go';
+    html = cbtn('space', R.phase === 'result' ? 'Siguiente intento' : R.phase === 'over' ? 'Otra serie' : 'Empezar', 'Espacio', 'primary', busy)
+      + cbtn('cancel', 'Cancelar intento', 'Esc', '', !busy)
+      + cbtn('undo', 'Deshacer puntos', 'Z') + nextG;
+  }
+  $('controls').innerHTML = html;
+  $('controls').classList.toggle('hidden', !g);
+  $('controls').querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+}
+
+function act(a) {
+  const g = curGame();
+  if (a === 'nextGame') return nextGame();
+  if (a === 'undo') return undo();
+  if (a === 'questions') return openQuestions();
+  if (g?.kind === 'quiz') ({ arm: quizArm, ok: quizCorrect, bad: quizWrong, reveal: quizReveal, next: quizNext, prev: () => quizGoTo(Q.qi - 1) }[a] || (() => {}))();
+  if (g?.kind === 'timer') { if (a === 'space' && T.phase !== 'running') timerNewRound(); if (a === 'cancel') timerCancel(); }
+  if (g?.kind === 'reflex') { if (a === 'space') reflexStart(); if (a === 'cancel') reflexAbort(); }
+}
+
+function renderPodium() {
+  $('podium').classList.toggle('show', APP.podium);
+  if (!APP.podium) return;
+  const order = players().sort((a, b) => APP.scores[b] - APP.scores[a]);
+  const top = order.filter(i => APP.scores[i] === APP.scores[order[0]]);
+  $('podiumWinner').textContent = top.length > 1 ? '¡Empate!' : `¡Gana ${APP.names[order[0]]}!`;
+  $('podiumList').innerHTML = order.map((i, k) => `<li>${MEDALS[k] || (k + 1) + '.'} <b style="color:${COLORS[i]}">${esc(APP.names[i])}</b> · ${APP.scores[i]} puntos</li>`).join('');
+}
+
+/* =========================================================================
+   Ventana del proyector
+   ========================================================================= */
+function broadcast() {
+  if (IS_PROJECTOR) return;
+  channel.postMessage({ type: 'state', APP: { ...APP }, Q, T, R: { ...R, simTimer: null, endTimer: null }, rankings, questions, settings, fly: lastFly, connected });
+  lastFly = [];
+}
+channel.onmessage = (ev) => {
+  const m = ev.data;
+  if (IS_PROJECTOR) {
+    if (m.type !== 'state') return;
+    Object.assign(APP, m.APP); Object.assign(Q, m.Q); Object.assign(T, m.T); Object.assign(R, m.R);
+    rankings = m.rankings; questions = m.questions; settings = m.settings; pendingFly = m.fly || []; connected = m.connected;
+    render();
+    if (curGame()?.kind === 'timer' && T.phase === 'running') startRaf();
+    clearInterval(projTimer);
+    if (curGame()?.kind === 'quiz' && Q.deadline) projTimer = setInterval(renderBanner, 200);
+  } else {
+    if (m.type === 'hello') { APP.projectorOpen = true; render(); }
+    if (m.type === 'bye') { APP.projectorOpen = false; render(); }
+  }
+};
+let projTimer = null;
+
+/* =========================================================================
+   Teclado y diálogos del presentador
+   ========================================================================= */
+function onKey(e) {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'textarea' || tag === 'input' || document.querySelector('dialog[open]')) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), g = curGame();
+  const t = performance.timeOrigin + e.timeStamp;
+
+  // Teclas 1-4: simulan los botones (solo sin placa conectada)
+  if (/^[1-4]$/.test(k) && g && !connected) {
+    const p = +k - 1; if (p >= APP.n) return;
+    if (g.kind === 'quiz') { if (Q.phase === 'reading') quizEarly(p); else quizBuzz(p, 'kb'); }
+    if (g.kind === 'timer') {
+      const s = T.p[p];
+      if (s?.st === 'wait') timerStart(p, t);
+      else if (s?.st === 'run' && t - s.start >= 200) timerStop(p, t - s.start);
+    }
+    if (g.kind === 'reflex') {
+      if (R.phase === 'wait') reflexFalse(p);
+      else if (R.phase === 'go') reflexReact(p, t - (R.goAt || t));
+    }
+    return;
+  }
+  if (k === 'g') return nextGame();
+  if (k === 'm') return goMenu();
+  if (k === 'z') return undo();
+  if (k === 'escape' && APP.podium) { APP.podium = false; return render(); }
+  if (!g) { if (k === ' ' || k === 'enter') { e.preventDefault(); $('mStart')?.click(); } return; }
+  if (k === ' ') e.preventDefault();
+  if (g.kind === 'quiz') {
+    ({ ' ': 'arm', c: 'ok', x: 'bad', r: 'reveal', n: 'next', arrowright: 'next', b: 'prev', arrowleft: 'prev' }[k]) && act({ ' ': 'arm', c: 'ok', x: 'bad', r: 'reveal', n: 'next', arrowright: 'next', b: 'prev', arrowleft: 'prev' }[k]);
+  } else if (k === ' ') act('space');
+  else if (k === 'escape') act('cancel');
+}
+
+function openQuestions() { $('qEditor').value = questionsText; $('dlgQuestions').showModal(); }
+
+function bindHost() {
+  $('btnFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (IS_PROJECTOR) return;
+  addEventListener('keydown', onKey);
+  $('btnProjector').onclick = () => window.open(location.pathname + '?vista=proyector', 'proyector', 'width=1280,height=720');
+  $('podiumClose').onclick = () => { APP.podium = false; render(); };
+
+  const dc = $('dlgConnect');
+  $('btnConnect').onclick = () => { $('netAddr').value = link.addr || localStorage.getItem('ca_addr') || 'arena.local'; dc.showModal(); };
+  $('netGo').onclick = () => { const a = $('netAddr').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (a) { connectWS(a); dc.close(); } };
+  $('usbGo').onclick = () => { dc.close(); connectUSB(); };
+  $('connDisc').onclick = () => { disconnect(); dc.close(); };
+  $('connClose').onclick = () => dc.close();
+
+  const dq = $('dlgQuestions');
+  $('qCancel').onclick = () => dq.close();
+  $('qRestore').onclick = () => { $('qEditor').value = DEFAULT_QUESTIONS; };
+  $('qSave').onclick = () => {
+    questionsText = $('qEditor').value; localStorage.setItem('ca_questions', questionsText);
+    loadQuestions(); dq.close(); Q.qi = 0;
+    if (curGame()?.kind === 'quiz') quizGoTo(0);
+    toast(`${questions.length} preguntas cargadas`);
+  };
+
+  const ds = $('dlgSettings');
+  const keys = Object.keys(DEFAULT_SETTINGS);
+  $('btnSettings').onclick = () => {
+    keys.forEach(k => { const el = $('s_' + k); if (!el) return; if (el.type === 'checkbox') el.checked = settings[k]; else el.value = settings[k]; });
+    ds.showModal();
+  };
+  const readSettings = () => {
+    keys.forEach(k => {
+      const el = $('s_' + k); if (!el) return;
+      if (el.type === 'checkbox') settings[k] = el.checked;
+      else { const v = parseFloat(el.value); settings[k] = Number.isFinite(v) && v >= 0 ? v : DEFAULT_SETTINGS[k]; }
+    });
+    settings.attempts = Math.max(1, Math.min(10, Math.round(settings.attempts)));
+    store('ca_settings', settings);
+    if (curGame()?.kind === 'timer' && T.phase !== 'running') timerInit();
+    render();
+  };
+  $('sClose').onclick = () => ds.close();
+  ds.addEventListener('close', readSettings);
+  $('sResetScores').onclick = () => { if (confirm('¿Poner el marcador en 0?')) { APP.scores = [0, 0, 0, 0]; history = []; saveApp(); render(); } };
+  $('sResetRank').onclick = () => { if (confirm('¿Borrar todos los récords?')) { rankings = {}; saveApp(); render(); } };
+}
+
+/* ---------- Arranque ---------- */
+bindHost();
+if (IS_PROJECTOR) {
+  document.title = 'Proyector · Challenge Arena';
+  channel.postMessage({ type: 'hello' });
+  addEventListener('beforeunload', () => channel.postMessage({ type: 'bye' }));
+  render();
+} else {
+  loadQuestions();
+  render();
+  // Si la página la sirve la propia placa, se conecta sola por red.
+  if (location.protocol.startsWith('http') && location.host && !new URLSearchParams(location.search).has('sinplaca')) connectWS(location.host);
+}
+</script>
+</body>
+</html>
