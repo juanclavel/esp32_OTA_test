@@ -58,28 +58,29 @@
 #include <ESPAsyncWebServer.h>
 #include "esp_timer.h"
 #include "page_gz.h"   // página web comprimida (se genera con tools/embed_page.py)
+#include "kincony_s3_pins.h"   // mapa completo de pines de la placa
 
 // ---------- Botones: entradas A1..A4 ----------
 const uint8_t NBTN = 4;
-const uint8_t BTN_PIN[NBTN] = {7, 6, 5, 4};      // A1, A2, A3, A4
+const uint8_t BTN_PIN[NBTN] = {ANALOG_A1, ANALOG_A2, ANALOG_A3, ANALOG_A4};
 const int PRESS_DELTA   = 600;    // sobre la lectura en reposo (0..4095) para considerar "pulsado"
 const int RELEASE_DELTA = 300;    // por debajo de esto vuelve a "suelto" (histéresis)
 const uint32_t SAMPLE_US = 500;   // periodo de muestreo del ADC
 
 // ---------- LEDs y zumbador (opcionales, conector P1) ----------
-const int8_t LED_PIN[NBTN] = {10, 11, 12, 13};   // pon -1 si no usas LED en ese jugador
+const int8_t LED_PIN[NBTN] = {FREE_GPIO10, FREE_GPIO11, FREE_GPIO12, FREE_GPIO13};   // pon -1 si no usas LED en ese jugador
 #define USE_BUZZER 1
-const uint8_t BUZZER_PIN = 14;
+const uint8_t BUZZER_PIN = FREE_GPIO14;
 
 // ---------- Ethernet W5500 de la KinCony S3 ----------
 #define ETH_TYPE ETH_PHY_W5500
 #define ETH_ADDR 1
-#define ETH_CS   41
-#define ETH_IRQ  2
-#define ETH_RST  1
-#define ETH_SCK  43
-#define ETH_MISO 42
-#define ETH_MOSI 44
+#define ETH_CS   ETH_CS_PIN
+#define ETH_IRQ  ETH_INT_PIN
+#define ETH_RST  ETH_RST_PIN
+#define ETH_SCK  ETH_CLK_PIN
+#define ETH_MISO ETH_MISO_PIN
+#define ETH_MOSI ETH_MOSI_PIN
 const char *HOSTNAME = "arena";   // http://arena.local/
 
 // IP fija (opcional). Con 0 se usa DHCP (el router asigna la IP).

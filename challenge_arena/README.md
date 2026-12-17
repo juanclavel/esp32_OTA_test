@@ -21,6 +21,7 @@ de cada ronda reciben 3, 2 y 1 puntos, como propone la guía. Al final aparece e
 challenge_arena/
 ├── buzzer_esp32s3/buzzer_esp32s3.ino   firmware (botones, Ethernet, servidor web)
 ├── buzzer_esp32s3/page_gz.h            la página comprimida dentro del firmware (generado)
+├── buzzer_esp32s3/kincony_s3_pins.h     mapa completo de pines de la KinCony S3 (todos los GPIO)
 ├── web/challenge_arena.html            la aplicación del juego
 └── tools/embed_page.py                 genera page_gz.h a partir de la página
 ```
