@@ -4,11 +4,10 @@
 #include <WiFiClientSecure.h>
 #include "cert.h"
 
-// const char *ssid = "POTO";
-// const char *password = "73301524";
+#include "secrets.h"  // defines WIFI_SSID and WIFI_PASS (see secrets.example.h)
 
-const char *ssid = "ScmST";
-const char *password = "SCM5uNq3#1M4s7x@";
+const char *ssid = WIFI_SSID;
+const char *password = WIFI_PASS;
 #define LED_BUILTIN 2
 
 
