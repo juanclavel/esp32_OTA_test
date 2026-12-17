@@ -6,6 +6,8 @@ página web que se proyecta. En el menú se eligen los juegos que se van a jugar
 | Reto | Juego | Cómo se gana |
 |---|---|---|
 | 11 | **Pregunta Rápida** | El primero que pulsa responde; si acierta suma puntos, si falla rebota a los demás |
+| 21 | **¿Qué es?** | Aparece un objeto (animal, carro, fruta…) borroso y de cerca que se va aclarando; el primero que pulse dice su nombre. Mientras antes, más puntos |
+| 22 | **Cálculo rápido** | Aparece una operación (por ejemplo `7 × 8 = ?`); el primero que pulse da el resultado |
 | 02 | **10 segundos exactos** | Pulsar para arrancar y otra vez para detener lo más cerca de 10.000 s |
 | 03 | **Memoria de tiempo** | Igual, pero el contador se oculta a los 3 s |
 | 04 | **Tiempo aleatorio** | Cada ronda tiene un objetivo distinto (3.000 a 15.000 s) |
@@ -89,6 +91,20 @@ También puedes abrir `web/challenge_arena.html` desde tu computadora y usar
 **🔌 Conectar**, ya sea por red (escribe la IP) o por cable USB (solo Chrome o Edge).
 **Sin placa** se juega con las teclas **1, 2, 3 y 4**.
 
+### Para el proyector
+
+* Usa **📽️ Proyector**: abre una ventana con un **lienzo 16:9** que se adapta a
+  cualquier resolución (720p, 1080p, 4K). Todo es texto y vectores, así que se ve
+  nítido; las letras crecen con la pantalla.
+* Pon el proyector en su **resolución nativa** y, en Windows, la pantalla en modo
+  **Extender** (tecla Windows + P). Arrastra la ventana al proyector y pulsa ⛶.
+* Animaciones: entrada de cada juego al estilo de concurso de TV, destello a
+  pantalla completa con el nombre del equipo que pulsó primero, aro de cuenta
+  regresiva, preguntas que aparecen palabra por palabra, marcador que cuenta
+  subiendo con 👑 para el líder, confeti en aciertos y ganadores, y podio final con
+  barras que suben. El fondo cambia de color según el momento del juego.
+* Si la computadora tiene activado «reducir movimiento», las animaciones se apagan.
+
 ### Teclas del presentador
 
 | Tecla | Pregunta Rápida | Retos de tiempo | Reflejos |
@@ -103,6 +119,19 @@ También puedes abrir `web/challenge_arena.html` desde tu computadora y usar
 | **M** | Volver al menú | ← | ← |
 
 ### Cómo se juega cada reto
+
+* **¿Qué es?:** pulsa Espacio y el objeto empieza a revelarse: borroso y muy de
+  cerca al principio, cada vez más claro. Cuando alguien pulsa, la imagen se
+  congela. Si acierta gana los puntos más un **bono por rapidez**: +2 si pulsó
+  antes de la mitad (zona verde de la barra), +1 antes del 80 % (zona amarilla).
+  Trae unos 100 objetos con emojis en 7 categorías (animales, vehículos, frutas y
+  comida, casa, deportes, instrumentos, naturaleza). En **🖼️ Objetos** eliges qué
+  categorías se juegan, agregas objetos (`emoji | nombre` o `https://imagen… | nombre`)
+  y **subes tus propias fotos** con el nombre que hay que adivinar.
+* **Cálculo rápido:** las operaciones se generan solas y no se acaban. La
+  respuesta correcta aparece al revelar. Nivel en ⚙️ Ajustes: Fácil (sumas y restas
+  hasta 20), Medio (hasta 100 y tablas), Difícil (tablas hasta el 12, divisiones
+  exactas y operaciones combinadas como `5 + 3 × 4`) o Mixto.
 
 * **Pregunta Rápida:** lee la pregunta y pulsa Espacio. El primero en pulsar
   responde con su tiempo para contestar. Quien pulsa antes de abrir queda fuera
