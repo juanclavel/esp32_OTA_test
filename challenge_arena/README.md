@@ -23,7 +23,10 @@ challenge_arena/
 ├── buzzer_esp32s3/page_gz.h            la página comprimida dentro del firmware (generado)
 ├── buzzer_esp32s3/kincony_s3_pins.h     mapa completo de pines de la KinCony S3 (todos los GPIO)
 ├── web/challenge_arena.html            la aplicación del juego
-└── tools/embed_page.py                 genera page_gz.h a partir de la página
+├── launcher/ChallengeArena.exe         lanzador para Windows (doble clic y a jugar)
+├── launcher/*.go                       código del lanzador
+├── tools/embed_page.py                 genera page_gz.h a partir de la página
+└── tools/build_launcher.sh             compila ChallengeArena.exe
 ```
 
 **La placa mide todos los tiempos.** Decide quién pulsó primero y mide los
@@ -74,6 +77,31 @@ pasivo en GPIO14. Si no los usas, no pasa nada.
 
 La red usa DHCP. Para una IP fija, pon `USE_STATIC_IP 1` y ajusta las
 direcciones al inicio del `.ino`.
+
+## Iniciar con ChallengeArena.exe (Windows)
+
+La forma más fácil en Windows 10/11: **doble clic en `launcher/ChallengeArena.exe`**.
+
+- Busca la placa sola en la red (primero `arena.local` y luego toda la red local)
+  y la página se conecta en cuanto la encuentra. Si la placa se reinicia o cambia
+  de IP, la vuelve a buscar.
+- Abre el **control** en una ventana tipo aplicación (Chrome o Edge).
+- Si hay **dos pantallas** (Windows en modo «Extender», Win+P), abre el
+  **proyector a pantalla completa en la segunda pantalla**, sin arrastrar nada.
+  Con una sola pantalla, usa el botón 📽️ Proyector de la aplicación.
+- La aplicación va dentro del .exe y se abre siempre en `http://127.0.0.1:8765/`,
+  así preguntas, objetos, fotos y marcador se guardan aunque cambie la IP de la placa.
+- **Deja abierta la ventana negra** mientras juegas; ciérrala para terminar.
+- Sin placa también funciona: teclas 1–4, o botón **Conectar** → USB.
+
+Opciones (crea un acceso directo y agrégalas al final de «Destino»):
+`-ip 192.168.1.50` usa esa IP sin buscar · `-sinproyector` no abre la ventana del proyector.
+
+La primera vez Windows puede mostrar «Windows protegió su PC» porque el programa
+no está firmado: **Más información → Ejecutar de todas formas**.
+
+Si cambias `web/challenge_arena.html`, vuelve a compilar el .exe con
+`tools/build_launcher.sh` (necesita Go) además de `tools/embed_page.py`.
 
 ## Jugar
 

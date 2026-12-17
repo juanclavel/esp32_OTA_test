@@ -1750,8 +1750,21 @@ if (IS_PROJECTOR) {
 } else {
   loadQuestions();
   render();
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('lanzador')) waitLauncher();
   // Si la página la sirve la propia placa, se conecta sola por red.
-  if (location.protocol.startsWith('http') && location.host && !new URLSearchParams(location.search).has('sinplaca')) connectWS(location.host);
+  else if (location.protocol.startsWith('http') && location.host && !qs.has('sinplaca')) connectWS(location.host);
+}
+
+// Abierta desde ChallengeArena.exe: el lanzador busca la placa y nos da su IP en /placa.
+function waitLauncher() {
+  if (link.kind) return;   // ya se conectó a mano (IP o USB)
+  link.auto = true; setConnected(false);
+  fetch('/placa', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(ip => {
+    ip = ip.trim();
+    if (link.kind) return;
+    if (ip) connectWS(ip); else setTimeout(waitLauncher, 2000);
+  }).catch(() => setTimeout(waitLauncher, 2000));
 }
 </script>
 </body>
